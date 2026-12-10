@@ -10,6 +10,13 @@ P012 Ai SaaS — multi-tenant SaaS that fuses [P010 Ai CRM](../P010%20Ai%20CRM/C
 
 Status: **PLANNING** — scaffolded. `(auth)/login`, `(auth)/signup`, plus `(app)/contacts|deals|campaigns|compose|analytics` routes exist; not yet deployed.
 
+## Since 2026-12-10: Cloud SQL + own sign-in, not Supabase
+
+The Supabase org was paused for unpaid invoices. The old Supabase project (Nevi Projects) never had the SaaS tables, so no app data moved, only the 2 sign-in accounts (same ids; the email account kept its bcrypt password hash, the Google one its Google id).
+- **Data:** Cloud SQL `neviai-apps:asia-south1:neviai-small`, database `saas`, login `saas_app` (URL in secret `saas-database-url`, unix socket, used for both `DATABASE_URL` and `DIRECT_URL`). Tables come from `prisma/migrations/20261210000000_init` (already recorded in `_prisma_migrations`). There is no local route to the DB; apply new SQL with `gcloud sql import sql neviai-small gs://neviai-apps-sqlimport-tmp/<file>.sql --database=saas --user=saas_app`.
+- **Sign-in:** new `User` model (`users`: email, bcrypt `password_hash`, `google_sub`). `Membership.userId` = `User.id`. Session = HMAC cookie `saas_session` (`lib/session.ts`, secret `SESSION_SECRET`); `lib/auth.ts` `getCurrentUser()`; `proxy.ts` gates every non-public path. Routes: `/api/auth/login`, `/api/auth/signup` (creates user + org + owner membership), `/api/auth/google` → `/api/auth/callback` (neviai-auth web client, same one SPF uses; redirect URI `https://app.neviai.ai/api/auth/callback` must be in that client), `/api/auth/signout`, `/api/auth/setup` (org for a Google user who has none). No email verification on password sign-up yet.
+- **Cloud Run `neviai-saas`:** runtime secrets `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (spf-google-client-*), `ANTHROPIC_API_KEY` (saas-anthropic-api-key), `RESEND_API_KEY` (saas-resend-api-key); env `NEXT_PUBLIC_APP_URL=https://app.neviai.ai`, `RESEND_FROM_EMAIL`. Build secret `neviai-saas-env` v2 holds only `NEXT_PUBLIC_APP_URL` (v1 = Supabase, rollback). Sections below that mention Supabase describe the old setup.
+
 ## Commands
 
 ```bash

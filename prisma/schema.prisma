@@ -34,6 +34,18 @@ model Organization {
 
 }
 
+// Sign-in accounts (replaced Supabase Auth on 2026-12-10). Membership.userId = User.id.
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique
+  passwordHash String?  @map("password_hash")
+  googleSub    String?  @unique @map("google_sub")
+  createdAt    DateTime @default(now()) @map("created_at")
+  lastSignInAt DateTime? @map("last_sign_in_at")
+
+  @@map("users")
+}
+
 model Membership {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String   @map("user_id") @db.Uuid

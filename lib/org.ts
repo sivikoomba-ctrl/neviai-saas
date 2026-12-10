@@ -1,16 +1,11 @@
-import { createClient } from "./supabase/server";
+import { getCurrentUser as currentUser } from "./auth";
 import { prisma } from "./prisma";
 
 export async function getOrgId(): Promise<string> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
+  const user = await currentUser();
   if (!user) {
-    console.error("getOrgId: no user", authError?.message);
-    throw new Error(authError?.message || "Unauthorized");
+    console.error("getOrgId: no user");
+    throw new Error("Unauthorized");
   }
 
   const membership = await prisma.membership.findFirst({
@@ -26,9 +21,5 @@ export async function getOrgId(): Promise<string> {
 }
 
 export async function getCurrentUser() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
+  return currentUser();
 }

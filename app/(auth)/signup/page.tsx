@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -25,29 +24,16 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const supabase = createClient();
-      const { data, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, orgName: orgName.trim() }),
       });
 
-      if (authError) {
-        setError(authError.message);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error || "Sign-up failed.");
         return;
-      }
-
-      if (data.user) {
-        const res = await fetch("/api/auth/setup", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orgName: orgName.trim() }),
-        });
-
-        if (!res.ok) {
-          const body = await res.json();
-          setError(body.error || "Failed to create organization.");
-          return;
-        }
       }
 
       router.push("/");

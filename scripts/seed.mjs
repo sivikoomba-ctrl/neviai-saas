@@ -7,7 +7,7 @@
  * Usage:
  *   node scripts/seed.mjs <org_id>
  *
- * Reads DATABASE_URL from process.env or falls back to the direct Supabase URL.
+ * Reads DATABASE_URL from process.env (Cloud SQL `saas` database since 2026-12-10).
  */
 
 import pg from "pg";
@@ -17,9 +17,11 @@ const { Client } = pg;
 // Config
 // ---------------------------------------------------------------------------
 
-const DATABASE_URL =
-  process.env.DATABASE_URL ||
-  "postgresql://postgres:1M9yMrNtkSPCj8oM@db.cesfryxslnryspthrsee.supabase.co:5432/postgres";
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  console.error("Set DATABASE_URL");
+  process.exit(1);
+}
 
 const orgId = process.argv[2];
 if (!orgId) {

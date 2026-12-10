@@ -1,12 +1,9 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getCurrentUser();
 
     if (!user) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -26,7 +23,6 @@ export async function POST(request: Request) {
       .replace(/^-|-$/g, "");
 
     // Create org and membership in a transaction
-    // Profile is handled by Supabase auth trigger (handle_new_user)
     const org = await prisma.$transaction(async (tx) => {
       const organization = await tx.organization.create({
         data: {
