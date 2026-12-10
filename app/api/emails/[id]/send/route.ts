@@ -4,7 +4,10 @@ import { incrementUsage } from "@/lib/quota";
 import { Resend } from "resend";
 import { NextRequest } from "next/server";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created per request: the key is a runtime secret, not present at build time.
+function getResend() {
+  return new Resend(process.env.RESEND_API_KEY);
+}
 
 export async function POST(
   _request: NextRequest,
@@ -23,7 +26,7 @@ export async function POST(
     const bodyLines = email.body.split("\n");
     const htmlBody = bodyLines.map((line) => (line.trim() === "" ? "<br>" : line)).join("<br>");
 
-    const { data: resendData, error: resendError } = await resend.emails.send({
+    const { data: resendData, error: resendError } = await getResend().emails.send({
       from: process.env.RESEND_FROM_EMAIL || "NeviAI <onboarding@resend.dev>",
       replyTo: process.env.RESEND_REPLY_TO || undefined,
       to: [email.contactEmail],
